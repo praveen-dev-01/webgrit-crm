@@ -34,10 +34,15 @@ export default function Dashboard() {
   const { leads, profiles, loading, error } = useLeads();
   const { user } = useAuth();
   const [selectedLeadId, setSelectedLeadId] = useState(null);
-  const [range, setRange] = useState("all");
+  const [range, setRange] = useState("month");
   const [onlyMine, setOnlyMine] = useState(false);
 
   const userId = user?.id;
+
+  const teamLeads = useMemo(() => {
+    if (!onlyMine || !userId) return leads;
+    return leads.filter((l) => l.assigned_to === userId);
+  }, [leads, onlyMine, userId]);
 
   const scopedLeads = useMemo(() => {
     const now = new Date();
@@ -46,14 +51,9 @@ export default function Dashboard() {
     else if (range === "30d") cutoff = subDays(now, 30);
     else if (range === "month") cutoff = startOfMonth(now);
 
-    return leads.filter((l) => {
-      if (onlyMine && userId && l.assigned_to !== userId) return false;
-      if (cutoff && l.created_at) {
-        return new Date(l.created_at) >= cutoff;
-      }
-      return true;
-    });
-  }, [leads, range, onlyMine, userId]);
+    if (!cutoff) return teamLeads;
+    return teamLeads.filter((l) => (l.created_at ? new Date(l.created_at) >= cutoff : true));
+  }, [teamLeads, range]);
 
   if (loading) return <div className="text-[#026cfe] animate-pulse p-4">Loading dashboard...</div>;
   if (error) {
@@ -85,9 +85,9 @@ export default function Dashboard() {
     0
   );
 
-  // Exclude Won/Lost from actionable follow-ups
+  // Exclude Won/Lost from actionable follow-ups (across all active leads, independent of created_at range)
   const today = startOfToday();
-  const actionableLeads = scopedLeads
+  const actionableLeads = teamLeads
     .filter((l) => {
       if (!l.follow_up_date || isClosedStage(l.pipeline_stage)) return false;
       const date = parseISO(l.follow_up_date);

@@ -8,6 +8,8 @@ import {
   interpolateTemplate,
   isClosedStage,
   normalizePhone,
+  resolveDatePreset,
+  resolveMonthRange,
   sanitizeCsvCell,
 } from "./utils.js";
 
@@ -66,4 +68,23 @@ test("getRecommendedWhatsappTemplate picks stage-appropriate template", () => {
 test("getNextMondayIso always returns a Monday date in YYYY-MM-DD", () => {
   // 2026-12-02 is a Wednesday -> next Monday is 2026-12-07
   assert.equal(getNextMondayIso(new Date("2026-12-02T10:00:00Z")), "2026-12-07");
+});
+
+test("resolveDatePreset computes month and last_month boundaries", () => {
+  const ref = new Date(2026, 11, 3); // Dec 3, 2026
+  assert.deepEqual(resolveDatePreset("month", ref), {
+    startDate: "2026-12-01",
+    endDate: "2026-12-31",
+  });
+  assert.deepEqual(resolveDatePreset("last_month", ref), {
+    startDate: "2026-11-01",
+    endDate: "2026-11-30",
+  });
+});
+
+test("resolveMonthRange returns first and last day of given YYYY-MM", () => {
+  assert.deepEqual(resolveMonthRange("2026-07"), {
+    startDate: "2026-07-01",
+    endDate: "2026-07-31",
+  });
 });

@@ -25,6 +25,7 @@ import { format, parseISO, isToday, isBefore, startOfToday } from "date-fns";
 import { Link } from "react-router-dom";
 import LeadDetailPanel from "../components/LeadDetailPanel";
 import CsvImportModal from "../components/CsvImportModal";
+import DateRangeFilter from "../components/DateRangeFilter";
 
 const PAGE_SIZE = 20;
 
@@ -37,8 +38,12 @@ export default function AllLeads() {
   const [stageFilter, setStageFilter] = useState("All");
   const [serviceFilter, setServiceFilter] = useState("All");
   const [sourceFilter, setSourceFilter] = useState("All");
-  const [startDate, setStartDate] = useState("");
-  const [endDate, setEndDate] = useState("");
+  const [dateFilter, setDateFilter] = useState({
+    dateField: "created_at",
+    preset: "all",
+    startDate: "",
+    endDate: "",
+  });
   const [onlyMine, setOnlyMine] = useState(false);
 
   const [sortBy, setSortBy] = useState("created_at");
@@ -70,11 +75,21 @@ export default function AllLeads() {
       const matchMine = !onlyMine || !userId || lead.assigned_to === userId;
 
       let matchDate = true;
-      if (startDate || endDate) {
-        const leadDateStr = lead.created_at ? lead.created_at.substring(0, 10) : "";
-        if (leadDateStr) {
-          if (startDate && leadDateStr < startDate) matchDate = false;
-          if (endDate && leadDateStr > endDate) matchDate = false;
+      if (dateFilter.startDate || dateFilter.endDate) {
+        let rawDate = "";
+        if (dateFilter.dateField === "follow_up_date") {
+          rawDate = lead.follow_up_date || "";
+        } else if (dateFilter.dateField === "closed_at") {
+          rawDate = lead.won_at || lead.lost_at || "";
+        } else {
+          rawDate = lead.created_at || "";
+        }
+        const leadDateStr = rawDate ? rawDate.substring(0, 10) : "";
+        if (!leadDateStr) {
+          matchDate = false;
+        } else {
+          if (dateFilter.startDate && leadDateStr < dateFilter.startDate) matchDate = false;
+          if (dateFilter.endDate && leadDateStr > dateFilter.endDate) matchDate = false;
         }
       }
 
@@ -115,8 +130,7 @@ export default function AllLeads() {
     sourceFilter,
     onlyMine,
     userId,
-    startDate,
-    endDate,
+    dateFilter,
     sortBy,
     sortDir,
   ]);
@@ -139,8 +153,7 @@ export default function AllLeads() {
     setStageFilter("All");
     setServiceFilter("All");
     setSourceFilter("All");
-    setStartDate("");
-    setEndDate("");
+    setDateFilter({ dateField: "created_at", preset: "all", startDate: "", endDate: "" });
     setOnlyMine(false);
     setPage(1);
   };
@@ -371,28 +384,16 @@ export default function AllLeads() {
           ))}
         </select>
 
-        <div className="flex items-center gap-2">
-          <input
-            type="date"
-            value={startDate}
-            onChange={(e) => {
-              setStartDate(e.target.value);
-              setPage(1);
-            }}
-            className={cn(controlClass, "w-full min-w-0 px-2.5")}
-            title="Start Date (Added on or after)"
-          />
-          <input
-            type="date"
-            value={endDate}
-            onChange={(e) => {
-              setEndDate(e.target.value);
-              setPage(1);
-            }}
-            className={cn(controlClass, "w-full min-w-0 px-2.5")}
-            title="End Date (Added on or before)"
-          />
-        </div>
+        <DateRangeFilter
+          dateField={dateFilter.dateField}
+          startDate={dateFilter.startDate}
+          endDate={dateFilter.endDate}
+          preset={dateFilter.preset}
+          onChange={(next) => {
+            setDateFilter(next);
+            setPage(1);
+          }}
+        />
       </div>
 
       {profiles.length > 0 && (
@@ -541,6 +542,9 @@ export default function AllLeads() {
                       <div className="text-xs text-gray-500 dark:text-gray-400 font-medium mt-0.5">
                         {lead.phone_number || "-"}
                         {lead.email ? ` · ${lead.email}` : ""}
+                        {lead.created_at
+                          ? ` · Added ${format(new Date(lead.created_at), "MMM dd, yyyy")}`
+                          : ""}
                       </div>
                     </td>
                     <td className="p-4">

@@ -176,6 +176,65 @@ export function getNextMondayIso(fromDate = new Date()) {
   return `${yyyy}-${mm}-${dd}`;
 }
 
+function toIsoDate(date) {
+  const yyyy = date.getFullYear();
+  const mm = String(date.getMonth() + 1).padStart(2, "0");
+  const dd = String(date.getDate()).padStart(2, "0");
+  return `${yyyy}-${mm}-${dd}`;
+}
+
+export function resolveDatePreset(preset, now = new Date()) {
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  if (preset === "all") return { startDate: "", endDate: "" };
+  if (preset === "today") {
+    const iso = toIsoDate(today);
+    return { startDate: iso, endDate: iso };
+  }
+  if (preset === "week") {
+    const start = new Date(today);
+    start.setDate(today.getDate() - today.getDay());
+    const end = new Date(start);
+    end.setDate(start.getDate() + 6);
+    return { startDate: toIsoDate(start), endDate: toIsoDate(end) };
+  }
+  if (preset === "month") {
+    const start = new Date(today.getFullYear(), today.getMonth(), 1);
+    const end = new Date(today.getFullYear(), today.getMonth() + 1, 0);
+    return { startDate: toIsoDate(start), endDate: toIsoDate(end) };
+  }
+  if (preset === "last_month") {
+    const start = new Date(today.getFullYear(), today.getMonth() - 1, 1);
+    const end = new Date(today.getFullYear(), today.getMonth(), 0);
+    return { startDate: toIsoDate(start), endDate: toIsoDate(end) };
+  }
+  if (preset === "7d") {
+    const start = new Date(today);
+    start.setDate(today.getDate() - 6);
+    return { startDate: toIsoDate(start), endDate: toIsoDate(today) };
+  }
+  if (preset === "30d") {
+    const start = new Date(today);
+    start.setDate(today.getDate() - 29);
+    return { startDate: toIsoDate(start), endDate: toIsoDate(today) };
+  }
+  if (preset === "90d") {
+    const start = new Date(today);
+    start.setDate(today.getDate() - 89);
+    return { startDate: toIsoDate(start), endDate: toIsoDate(today) };
+  }
+  return { startDate: "", endDate: "" };
+}
+
+export function resolveMonthRange(monthStr) {
+  if (!/^\d{4}-\d{2}$/.test(String(monthStr || ""))) {
+    return { startDate: "", endDate: "" };
+  }
+  const [y, m] = monthStr.split("-").map(Number);
+  const start = new Date(y, m - 1, 1);
+  const end = new Date(y, m, 0);
+  return { startDate: toIsoDate(start), endDate: toIsoDate(end) };
+}
+
 export function calculateLeadScore(lead) {
   if (!lead) return 0;
   if (lead.pipeline_stage === "Lost ❌") return 0;
