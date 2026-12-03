@@ -2,6 +2,8 @@
 
 @import "tailwindcss";
 
+@custom-variant dark (&:where(.dark, .dark *));
+
 @theme {
   --color-root-bg: #f8fafc;
   --color-brand-blue: #026cfe;
@@ -17,7 +19,29 @@
     font-family: var(--font-dm-sans);
   }
 
+  .dark body,
+  html.dark body {
+    background-color: #0a1628;
+    color: #f1f5f9;
+  }
+
   h1, h2, h3, h4, h5, h6 {
     font-family: var(--font-syne);
   }
+}
+
+/* Subtle custom scrollbars for Kanban and tables */
+.custom-scrollbar::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.custom-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+.custom-scrollbar::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.4);
+  border-radius: 9999px;
+}
+.custom-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: rgba(100, 116, 139, 0.6);
 }
